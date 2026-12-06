@@ -1,0 +1,13 @@
+{
+  "product": "android",
+  "version": "1.2.7",
+  "date": "2026-12-06",
+  "zh": [
+    "Nintendo 3DS 新增 Azahar Plus 共存版和 Azahar RF 两个内置模拟器入口，可在设置中选为默认。",
+    "调整 GB 卡带的暖灰外壳和 GBC 卡带的弧形握位，提升两种卡带的模压字样辨识度。"
+  ],
+  "en": [
+    "Added built-in launch entries for the Azahar Plus coexist build and Azahar RF. Either can be selected as the Nintendo 3DS default in Settings.",
+    "Refined the warm gray GB shell and the recessed GBC grip, and made the molded lettering easier to read on both cartridges."
+  ]
+}
