@@ -2,11 +2,11 @@
   "repository": "Fuck996/RetroMao-Website",
   "products": {
     "android": {
-      "version": "1.2.5",
-      "file": "RetroMao-1.2.5.apk",
-      "sizeBytes": 85331665,
-      "sha256": "f716387f8a6c7c5834eaab4180ca71430010cee9ffe0808fffedc1183df745ad",
-      "githubUrl": "https://github.com/Fuck996/RetroMao-Website/releases/download/android-1.2.5/RetroMao-1.2.5.apk"
+      "version": "1.2.7",
+      "file": "RetroMao-1.2.7.apk",
+      "sizeBytes": 85614929,
+      "sha256": "f9f6289878e17da49a0d2e3fbc5d9b8af1c5e7ce4253f6f27e2b710cb372af02",
+      "githubUrl": "https://github.com/Fuck996/RetroMao-Website/releases/download/android-1.2.7/RetroMao-1.2.7.apk"
     },
     "3ds": {
       "version": "1.0.24",
