@@ -68,22 +68,6 @@ h2 { font-size: clamp(26px, 3.4vw, 40px); line-height: 1.2; letter-spacing: -0.0
 }
 .text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-/* —— 首屏 —— */
-.hero { padding-block: clamp(28px, 5vw, 60px) clamp(36px, 5vw, 64px); }
-.hero-copy {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: clamp(20px, 4vw, 56px);
-  align-items: end;
-  margin-bottom: clamp(24px, 3.5vw, 44px);
-}
-.hero h1 { font-size: clamp(36px, 5.6vw, 68px); line-height: 1.16; letter-spacing: -0.015em; font-weight: 800; }
-:lang(ja) .hero h1 { font-size: clamp(30px, 4.5vw, 54px); letter-spacing: 0; line-height: 1.3; }
-.hero h1 span { display: block; }
-.hero-title { display: grid; gap: 16px; justify-items: start; }
-.free-label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); font-size: 14px; font-weight: 700; }
-.hero-side { display: grid; gap: 18px; }
-.hero-rom-link { justify-self: start; min-height: 44px; }
 .cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* —— 介绍视频 —— */
@@ -315,8 +299,7 @@ h2 { font-size: clamp(26px, 3.4vw, 40px); line-height: 1.2; letter-spacing: -0.0
 
 /* —— 响应式 —— */
 @media (max-width: 880px) {
-  .hero-copy, .section-head, .sync, .control, .plugin-head, .plugin-grid { grid-template-columns: minmax(0, 1fr); }
-  .hero-copy { align-items: start; }
+  .section-head, .sync, .control, .plugin-head, .plugin-grid { grid-template-columns: minmax(0, 1fr); }
   .section-head { align-items: start; }
   .releases { grid-template-columns: minmax(0, 1fr); }
   .changelog-entry { grid-template-columns: minmax(0, 1fr); }

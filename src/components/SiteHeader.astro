@@ -19,8 +19,14 @@ const items = [
   <a class="brand" href={localePath(locale)}>
     <img src="/logo.png" alt="" width="36" height="36" />
     <span>{locale === 'en' || locale === 'ja' ? 'RetroMao' : langOf(locale) === 'zh-Hant' ? '復古貓' : '复古猫'}</span>
+    {current === 'home' && locale.startsWith('zh-') && <span class="brand-latin">RetroMao</span>}
   </a>
-  <nav class="pills" aria-label={d.nav.menu}>
+  {current === 'home' && (
+    <button type="button" class="icon-btn home-menu" aria-label={d.nav.menu} aria-expanded="false" aria-controls="home-links" hidden>
+      <Icon name="menu" />
+    </button>
+  )}
+  <nav class="pills" id={current === 'home' ? 'home-links' : undefined} aria-label={d.nav.menu}>
     {items.map(([key, href]) => (
       <a href={localePath(locale, href)} aria-current={current === key ? 'page' : undefined}>{d.nav[key]}</a>
     ))}
@@ -74,6 +80,25 @@ const items = [
         store('starlight-theme', next);
       });
     });
+    const menu = document.querySelector('.home-menu');
+    if (menu) {
+      const links = document.getElementById('home-links');
+      const expanded = () => menu.getAttribute('aria-expanded') === 'true';
+      const collapse = () => menu.setAttribute('aria-expanded', 'false');
+      menu.hidden = false;
+      menu.addEventListener('click', () => menu.setAttribute('aria-expanded', String(!expanded())));
+      for (const event of ['click', 'focusin']) {
+        document.addEventListener(event, (e) => {
+          if (!menu.contains(e.target) && !links.contains(e.target)) collapse();
+        });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && expanded()) {
+          collapse();
+          menu.focus();
+        }
+      });
+    }
     document.addEventListener('click', function (e) {
       document.querySelectorAll('details.lang[open]').forEach(function (m) {
         if (!m.contains(e.target)) m.open = false;

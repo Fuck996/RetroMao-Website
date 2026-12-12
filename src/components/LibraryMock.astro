@@ -2,6 +2,8 @@
 import { demoGames } from '../data/site';
 import models from '../data/models.json';
 import { t, type Locale } from '../i18n/ui';
+import Handheld from './Handheld.astro';
+import Icon from './Icon.astro';
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
@@ -30,7 +32,8 @@ const icon = {
 };
 const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon[name]}</svg>`;
 ---
-<figure class="mock-figure">
+<div class="mock-figure" role="group" aria-label={m.demo}>
+  <Handheld locale={locale}>
   <div class="mock" data-style="modern" style={`--tint:${first.tint}`}>
     <div class="m-top" aria-hidden="true">
       <span class="m-caret" set:html={svg('caret')}></span>
@@ -115,20 +118,33 @@ const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" s
 
     <div class="stage" data-stage>
       <img class="stage-fallback" src={first.cover} alt="" width="200" height="234" />
-      <canvas class="stage-canvas" aria-hidden="true" data-model={modelUrl(first.system)} data-cover={first.cover} data-spine={first.spine}></canvas>
+      <canvas class="stage-canvas" aria-hidden="true"></canvas>
       <div class="plinth" aria-hidden="true"></div>
     </div>
   </div>
-  <figcaption>
-    <span>{m.caption}</span>
-    <span class="mock-themes" role="group">
+  </Handheld>
+  <div class="mock-picker">
+    <div class="mock-themes" role="group" aria-label={m.choose}>
       {themes.map((id, i) => (
         <button type="button" data-theme-id={id} aria-pressed={i === 0 ? 'true' : 'false'}>{m.themes[id]}</button>
       ))}
-    </span>
-  </figcaption>
-  <p class="model-license">{m.modelLicense}</p>
-</figure>
+    </div>
+  </div>
+  <dialog class="mock-dialog" aria-label={m.demo}>
+    <header>
+      <h2>{m.demo}</h2>
+      <form method="dialog"><button aria-label={m.close}><Icon name="close" /></button></form>
+    </header>
+    <div class="mock-expanded"></div>
+    <div class="mock-game">
+      <button type="button" data-step="-1" aria-label={m.prev}><Icon name="arrow" /></button>
+      <strong aria-live="polite">{first.title}</strong>
+      <button type="button" data-step="1" aria-label={m.next}><Icon name="arrow" /></button>
+    </div>
+    <p>{m.caption}</p>
+    <p class="model-license">{m.modelLicense}</p>
+  </dialog>
+</div>
 
 <script>
   import type { ModelStage } from '../scripts/model-stage';
@@ -154,31 +170,55 @@ const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" s
     const fallback = fig.querySelector<HTMLImageElement>('.stage-fallback')!;
 
     // 3D 舞台只有一份，跟随当前风格放进对应的详情区。
-    const placeStage = () => slots[mock.dataset.style === 'library' ? 1 : 0].prepend(stageBox);
+    const placeStage = () => {
+      const slot = slots[mock.dataset.style === 'library' ? 1 : 0];
+      if (stageBox.parentElement !== slot) slot.prepend(stageBox);
+    };
     placeStage();
 
     let stage: ModelStage | null = null;
-    let lastSelection: DOMStringMap | null = null;
+    let selected = 0;
+    const displaySelected = async () => {
+      if (!stage) return;
+      const index = selected;
+      const data = tiles[index].dataset;
+      try {
+        await stage.display(data.model!, data.cover!, data.spine);
+        if (index === selected) mock.classList.add('has-3d');
+      } catch (error) {
+        if (index === selected) mock.classList.remove('has-3d');
+        console.warn('RetroMao 3D', error);
+      }
+    };
     if (webglAvailable()) {
       const start = new IntersectionObserver(async ([entry]) => {
         if (!entry.isIntersecting) return;
         start.disconnect();
-        const Stage = await loadStage();
-        stage = new Stage(canvas);
-        // 模型载入前用户可能已经选了别的游戏，以最新选择为准。
-        const pick = lastSelection ?? canvas.dataset;
-        stage.display(pick.model!, pick.cover!, pick.spine).then(() => mock.classList.add('has-3d'));
+        try {
+          const Stage = await loadStage();
+          stage = new Stage(canvas);
+          await displaySelected();
+        } catch (error) {
+          console.warn('RetroMao WebGL', error);
+        }
       }, { rootMargin: '200px' });
       start.observe(canvas);
     }
 
-    const select = (index: number, focus = false) => {
+    const syncSelection = () => {
       const list = mock.dataset.style === 'library' ? rows : tiles;
       [tiles, rows].forEach((group) => group.forEach((item, i) => {
-        item.setAttribute('aria-selected', String(i === index));
-        item.tabIndex = group === list && i === index ? 0 : -1;
+        item.setAttribute('aria-selected', String(i === selected));
+        item.tabIndex = group === list && i === selected ? 0 : -1;
       }));
+      return list[selected];
+    };
+    const select = (index: number, focus = false) => {
+      if (index === selected) return;
+      selected = index;
+      const active = syncSelection();
       const data = tiles[index].dataset;
+      fig.querySelector('.mock-game strong')!.textContent = data.title!;
       fig.querySelector<HTMLElement>('[data-field="title"]')!.textContent = data.title!;
       fig.querySelectorAll<HTMLElement>('[data-field="facts"]').forEach((box) => {
         box.replaceChildren(...data.facts!.split('|').map((text) => {
@@ -191,9 +231,8 @@ const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" s
       fig.querySelectorAll<HTMLElement>('[data-rail]').forEach((r) => r.classList.toggle('on', r.dataset.rail === data.system));
       fallback.src = data.cover!;
       mock.style.setProperty('--tint', data.tint!);
-      lastSelection = data;
-      stage?.display(data.model!, data.cover!, data.spine);
-      if (focus) list[index].focus();
+      void displaySelected();
+      if (focus) active.focus();
     };
 
     const wire = (group: HTMLButtonElement[], columnsOf: () => number) => group.forEach((item, i) => {
@@ -214,13 +253,52 @@ const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" s
       mock.dataset.style = b.dataset.themeId;
       buttons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
       placeStage();
-      select(Math.max(tiles.findIndex((t) => t.getAttribute('aria-selected') === 'true'), 0));
+      syncSelection();
     }));
+
+    // 同一份游戏库、主题选择和 WebGL 画布在掌机和放大窗口间移动。
+    const screen = mock.parentElement!;
+    const picker = fig.querySelector<HTMLElement>('.mock-picker')!;
+    const themes = fig.querySelector<HTMLElement>('.mock-themes')!;
+    const dialog = fig.querySelector<HTMLDialogElement>('dialog')!;
+    const expanded = dialog.querySelector<HTMLElement>('.mock-expanded')!;
+    const step = (n: number) => select((selected + n + tiles.length) % tiles.length);
+    fig.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((button) => {
+      button.addEventListener('click', () => step(Number(button.dataset.step)));
+    });
+    fig.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault();
+      step(e.key === 'ArrowLeft' ? -1 : 1);
+    });
+    fig.querySelector('[data-expand]')!.addEventListener('click', () => {
+      expanded.append(themes, mock);
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    });
+    dialog.addEventListener('close', () => {
+      if (dialog.open) return;
+      screen.append(mock);
+      picker.append(themes);
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) {
+        dialog.close();
+      }
+    });
   });
 </script>
 
 <style is:global>
-  .mock-figure { margin: 0; }
+  .mock-figure {
+    position: relative; container-type: inline-size;
+    min-height: clamp(380px, 45.4vw, 563px);
+  }
+  .mock-picker {
+    position: absolute; bottom: 4%; left: 48%; transform: translateX(-50%); width: 96%;
+  }
 
   /*
    * 尺寸按 App 在 1280×720 下的实际布局换算，--u 相当于 1dp。
@@ -386,23 +464,52 @@ const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" s
   .mock:is([data-style='warm'], [data-style='black']) .m-info strong { text-align: start; }
   .mock:is([data-style='warm'], [data-style='black']) .m-hints kbd { background: transparent; border: calc(1 * var(--u)) solid var(--m-muted); color: var(--m-muted); }
 
-  .mock-figure figcaption {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px;
-    margin-top: 14px; color: var(--muted); font-size: 13.5px;
-  }
-  .mock-figure figcaption > span:first-child { flex: 1 1 320px; }
-  .mock-themes { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface); }
+  .mock-themes { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 3px; font-size: 13px; }
   .mock-themes button {
-    border: 0; background: transparent; color: var(--muted); font: inherit; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    position: relative; border: 0; background: transparent; color: var(--home-soft); font: inherit; padding: 5px clamp(9px, 2.3cqw, 15px); border-radius: 999px; cursor: pointer;
     min-height: 32px; transition: color 160ms var(--ease), background-color 160ms var(--ease);
   }
-  .mock-themes button:hover { color: var(--fg); }
+  .mock-themes button::after { content: ''; position: absolute; inset: -5px 0; }
+  .mock-themes button:hover { background: var(--home-line); }
   .mock-themes button[aria-pressed='true'] { background: var(--inverse); color: var(--on-inverse); font-weight: 600; }
   .mock-themes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .model-license { margin-top: 8px; color: var(--muted); font-size: 12.5px; }
+  .mock-dialog {
+    width: min(96vw, 1120px, max(670px, 130dvh)); max-width: none; max-height: 94dvh;
+    margin: auto; padding: 0 clamp(12px, 2vw, 24px) 20px; border-radius: 20px; border: none;
+    color: var(--home-fg); background: var(--home-bg); overscroll-behavior: contain;
+  }
+  html:has(.mock-dialog[open]) { overflow: hidden; }
+  .mock-dialog::backdrop { background: rgb(12 10 9 / .68); backdrop-filter: blur(6px); }
+  .mock-dialog header, .mock-game { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mock-dialog header { position: sticky; top: 0; background: inherit; z-index: 2; padding-block: 6px; }
+  .mock-dialog h2 { font-size: 19px; }
+  .mock-dialog form button, .mock-game button {
+    display: grid; place-items: center; width: 44px; height: 44px; border: none;
+    background: transparent; color: inherit; cursor: pointer; border-radius: 50%; flex: none;
+  }
+  .mock-dialog form button:hover, .mock-game button:hover { background: var(--home-line); }
+  .mock-game { margin-top: 8px; font-size: 14px; text-align: center; }
+  .mock-game button:first-child svg { transform: rotate(180deg); }
+  .mock-dialog p { margin-top: 8px; color: var(--home-soft); font-size: 13px; }
+  .mock-expanded { container: expanded / inline-size; }
+  .mock-expanded .mock { box-shadow: none; }
+  .mock-expanded .mock-themes { margin-bottom: 14px; }
+
+  @media (max-width: 700px) {
+    .mock-figure { min-height: calc(63vw + 64px); }
+    .mock-picker { left: 50%; bottom: 4%; }
+    .mock-themes button { padding-inline: 10px; }
+  }
+  @media (max-width: 450px) {
+    .mock-picker:is(:lang(en), :lang(ja)) button { padding-inline: 7px; font-size: 12px; }
+  }
+  @media (max-width: 365px) {
+    .mock-figure:lang(en), .mock-figure:lang(ja) { min-height: calc(63vw + 122px); }
+    .mock-themes:is(:lang(en), :lang(ja)) { display: grid; grid-template-columns: repeat(2, auto); }
+  }
 
   /* 手机宽度：用 App 的 4:3 紧凑构图（参考宽度 760dp），藏馆隐藏右侧详情 */
-  @media (max-width: 640px) {
+  @container expanded (max-width: 640px) {
     .mock { aspect-ratio: 4 / 3; }
     .mock * { --u: calc(100cqw / 760); }
     .m-pills > span:nth-child(n + 5) { display: none; }

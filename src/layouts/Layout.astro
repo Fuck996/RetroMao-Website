@@ -37,7 +37,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       })();
     </script>
   </head>
-  <body>
+  <body class:list={{ 'home-page': current === 'home' }}>
     <header class="page-header"><SiteHeader locale={locale} current={current} /></header>
     <main id="main"><slot /></main>
     <footer class="page-footer">

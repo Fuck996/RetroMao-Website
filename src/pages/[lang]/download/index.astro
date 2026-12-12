@@ -19,7 +19,7 @@ const mib = (bytes: number) => `${(bytes / 1048576).toFixed(1)} MiB`;
     {releases.map((r) => {
       const info = r.id === 'android' ? d.android : d.ds;
       return (
-        <article class="release">
+        <article class="release" id={r.id}>
           <header>
             <span class="release-icon"><Icon name={r.id === 'android' ? 'android' : 'ds'} size={30} /></span>
             <div>

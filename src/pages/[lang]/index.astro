@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import '../../styles/home.css';
 import LibraryMock from '../../components/LibraryMock.astro';
 import Icon from '../../components/Icon.astro';
 import PlatformList from '../../components/PlatformList.astro';
@@ -10,7 +11,11 @@ import { localePath, locales, t, type Locale } from '../../i18n/ui';
 export const getStaticPaths = () => locales.map((l) => ({ params: { lang: l.code } }));
 const locale = Astro.params.lang as Locale;
 const d = t(locale);
-const titleLines = d.hero.title.split('\n');
+const features = [
+  { label: d.hero.platforms, icon: 'box', href: '#systems' },
+  { label: d.hero.cloud, icon: 'cloud', href: '#rom-sync' },
+  { label: d.hero.extensions, icon: 'puzzle', href: localePath(locale, '/wiki/extensions/') },
+];
 const plugin = pluginCopy[locale];
 const videoHost = introVideo.sources[locale].find((host) => introVideo[host]);
 const video = videoHost === 'bilibili'
@@ -20,27 +25,37 @@ const video = videoHost === 'bilibili'
     : null;
 ---
 <Layout locale={locale} current="home" title={d.meta.homeTitle} description={d.meta.homeDesc}>
-  <section class="hero wrap">
-    <div class="hero-copy">
-      <div class="hero-title">
-        <p class="free-label"><Icon name="check" size={16} />{d.hero.free}</p>
-        <h1>{titleLines.map((line) => <span>{line}</span>)}</h1>
-      </div>
-      <div class="hero-side">
-        <p class="lead">{d.hero.lead}</p>
-        <div class="cta-row">
+  <section class="home-intro">
+    <div class="home-hero">
+      <div class="home-copy">
+        <p class="home-product">{d.hero.product}</p>
+        <h1>{d.hero.firstLine}<br />{d.hero.secondLine}<span>{d.hero.highlight}</span></h1>
+        <p class="home-lead">{d.hero.lead.map((line) => <span>{line}</span>)}</p>
+        <div class="home-actions">
           <a class="btn primary" href={localePath(locale, '/download/')}><Icon name="download" size={18} />{d.hero.cta}</a>
-          <a class="btn" href={localePath(locale, '/wiki/')}>{d.hero.ctaWiki}</a>
+          {video && <a href="#intro-video"><Icon name="video" size={21} />{d.hero.tour}</a>}
         </div>
-        <a class="text-link hero-rom-link" href="#rom-sync"><Icon name="cloud" size={18} />{d.hero.romLink}<Icon name="arrow" size={16} /></a>
-        <p class="fine">{d.hero.meta}</p>
+        <p class="home-meta">
+          <span>Android 8.0+</span>
+          <span>{d.hero.account}</span>
+          <a href={localePath(locale, '/download/#3ds')}>{d.hero.ds}<Icon name="chevron" size={13} /></a>
+        </p>
       </div>
+      <LibraryMock locale={locale} />
     </div>
-    <LibraryMock locale={locale} />
+    <div class="home-features">
+      {features.map(({ label, icon, href }) => (
+        <a href={href}>
+          <span class="feature-icon"><Icon name={icon} size={26} /></span>
+          <span><strong>{label[0]}</strong><small>{label[1]}</small></span>
+          <Icon name="arrow" size={16} />
+        </a>
+      ))}
+    </div>
   </section>
 
   {video && videoHost && (
-    <section class="wrap intro-video" aria-labelledby="intro-video-title">
+    <section class="wrap intro-video" id="intro-video" aria-labelledby="intro-video-title">
       <h2 id="intro-video-title">{d.video.title}</h2>
       <div class="video-frame">
         <iframe src={video.embed} title={d.video.title} loading="lazy" allow="fullscreen; picture-in-picture; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -53,7 +68,7 @@ const video = videoHost === 'bilibili'
     {d.stats.map(([n, label]) => <div><strong>{n}</strong><span>{label}</span></div>)}
   </section>
 
-  <section class="wrap shelf">
+  <section class="wrap shelf" id="systems">
     <PlatformList locale={locale} />
   </section>
 
