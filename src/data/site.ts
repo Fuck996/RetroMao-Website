@@ -33,7 +33,7 @@ export interface Release {
 
 /** 网盘分享的是固定文件夹，发新版时把安装包放进同一文件夹，链接不用改。 */
 const cloudMirrors: Mirror[] = [
-  { provider: 'baidu', url: 'https://pan.baidu.com/s/19SldHTM3vbN2bW5PnuQ-1g?pwd=pgb4', code: 'pgb4' },
+  { provider: 'baidu', url: 'https://pan.baidu.com/s/1C1xyqMR58PYiav2z4T2rJQ?pwd=w3re', code: 'w3re' },
 ];
 
 export const releases: Release[] = (['android', '3ds'] as const).map((id) => {
