@@ -32,7 +32,10 @@ const icon = {
 };
 const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon[name]}</svg>`;
 ---
-<div class="mock-figure" role="group" aria-label={m.demo}>
+<div class="mock-figure" role="group" aria-label={m.demo} data-deck>
+  <div class="deck-film" aria-hidden="true">
+    <video width="1400" height="980" muted playsinline loop preload="none" disablepictureinpicture></video>
+  </div>
   <Handheld locale={locale}>
   <div class="mock" data-style="modern" style={`--tint:${first.tint}`}>
     <div class="m-top" aria-hidden="true">
@@ -124,9 +127,17 @@ const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" s
   </div>
   </Handheld>
   <div class="mock-picker">
+    <button type="button" class="deck-control" aria-pressed="true" aria-label={m.playDeck}
+      data-play={m.playDeck} data-pause={m.pauseDeck}>
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor">
+        <path class="deck-play" d="M3 1.5 14 8 3 14.5Z" />
+        <path class="deck-pause" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z" />
+      </svg>
+      DECK
+    </button>
     <div class="mock-themes" role="group" aria-label={m.choose}>
-      {themes.map((id, i) => (
-        <button type="button" data-theme-id={id} aria-pressed={i === 0 ? 'true' : 'false'}>{m.themes[id]}</button>
+      {themes.map((id) => (
+        <button type="button" data-theme-id={id} aria-pressed="false">{m.themes[id]}</button>
       ))}
     </div>
   </div>
@@ -249,7 +260,70 @@ const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" s
     wire(rows, () => 1);
 
     const buttons = fig.querySelectorAll<HTMLButtonElement>('[data-theme-id]');
+    // Only the visible DECK preview fetches a movie. The CSS poster also covers
+    // reduced motion, blocked autoplay and slow connections.
+    const video = fig.querySelector<HTMLVideoElement>('.deck-film video')!;
+    const deck = fig.querySelector<HTMLButtonElement>('.deck-control')!;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    let wantsPlay = !motion.matches && !connection?.saveData;
+    let inView = false;
+    const playing = (value: boolean) => {
+      deck.toggleAttribute('data-playing', value);
+      deck.setAttribute('aria-label', value ? deck.dataset.pause! : deck.dataset.play!);
+    };
+    const updateVideo = () => {
+      const variant = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      if (video.dataset.theme !== variant) {
+        video.removeAttribute('data-ready');
+        video.pause();
+        video.removeAttribute('src');
+        video.dataset.theme = variant;
+      }
+      if (!fig.hasAttribute('data-deck') || !inView || document.hidden || !wantsPlay) {
+        video.pause();
+        return;
+      }
+      if (!video.hasAttribute('src')) video.src = `/media/deck-${variant}.mp4`;
+      video.muted = true;
+      void video.play().catch(() => playing(false));
+    };
+    video.addEventListener('playing', () => {
+      video.setAttribute('data-ready', '');
+      playing(true);
+    });
+    video.addEventListener('pause', () => playing(false));
+    video.addEventListener('error', () => {
+      video.removeAttribute('data-ready');
+      playing(false);
+    });
+    const toggleDeck = () => {
+      wantsPlay = video.paused || !fig.hasAttribute('data-deck');
+      fig.setAttribute('data-deck', '');
+      deck.setAttribute('aria-pressed', 'true');
+      buttons.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      if (video.error) video.removeAttribute('src');
+      updateVideo();
+    };
+    deck.addEventListener('click', toggleDeck);
+    video.addEventListener('click', toggleDeck);
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      updateVideo();
+    }).observe(video);
+    new MutationObserver(updateVideo).observe(document.documentElement, {
+      attributes: true, attributeFilter: ['data-theme'],
+    });
+    document.addEventListener('visibilitychange', updateVideo);
+    motion.addEventListener('change', () => {
+      wantsPlay = !motion.matches && !connection?.saveData;
+      updateVideo();
+    });
+
     buttons.forEach((b) => b.addEventListener('click', () => {
+      fig.removeAttribute('data-deck');
+      deck.setAttribute('aria-pressed', 'false');
+      updateVideo();
       mock.dataset.style = b.dataset.themeId;
       buttons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
       placeStage();
@@ -267,7 +341,7 @@ const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" s
       button.addEventListener('click', () => step(Number(button.dataset.step)));
     });
     fig.addEventListener('keydown', (e) => {
-      if (e.defaultPrevented || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      if (fig.hasAttribute('data-deck') || e.defaultPrevented || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
       e.preventDefault();
       step(e.key === 'ArrowLeft' ? -1 : 1);
     });
@@ -296,8 +370,26 @@ const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" s
     position: relative; container-type: inline-size;
     min-height: clamp(380px, 45.4vw, 563px);
   }
+  .mock-figure[data-deck] > :is(.scene, .device),
+  .mock-figure:not([data-deck]) .deck-film,
+  .deck-control[data-playing] .deck-play,
+  .deck-control:not([data-playing]) .deck-pause { display: none; }
+  .deck-film {
+    position: absolute;
+    top: 45%; left: 48%; transform: translate(-50%, -50%);
+    width: 100%; aspect-ratio: 10 / 7;
+    background: url('/media/deck-light.jpg') center / contain no-repeat;
+    mask-image: linear-gradient(to right, transparent, #000 2.5% 97.5%, transparent),
+                linear-gradient(transparent, #000 4% 96%, transparent);
+    mask-composite: intersect;
+  }
+  :root[data-theme='dark'] .deck-film { background-image: url('/media/deck-dark.jpg'); }
+  .deck-film video { display: block; width: 100%; height: 100%; cursor: pointer; }
+  .deck-film video:not([data-ready]) { opacity: 0; }
+  .deck-control { display: inline-flex; align-items: center; gap: 4px; }
   .mock-picker {
     position: absolute; bottom: 4%; left: 48%; transform: translateX(-50%); width: 96%;
+    display: flex; gap: 3px; align-items: center; justify-content: center; font-size: 13px;
   }
 
   /*
@@ -465,14 +557,14 @@ const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" s
   .mock:is([data-style='warm'], [data-style='black']) .m-hints kbd { background: transparent; border: calc(1 * var(--u)) solid var(--m-muted); color: var(--m-muted); }
 
   .mock-themes { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 3px; font-size: 13px; }
-  .mock-themes button {
+  :is(.mock-picker, .mock-themes) button {
     position: relative; border: 0; background: transparent; color: var(--home-soft); font: inherit; padding: 5px clamp(9px, 2.3cqw, 15px); border-radius: 999px; cursor: pointer;
     min-height: 32px; transition: color 160ms var(--ease), background-color 160ms var(--ease);
   }
-  .mock-themes button::after { content: ''; position: absolute; inset: -5px 0; }
-  .mock-themes button:hover { background: var(--home-line); }
-  .mock-themes button[aria-pressed='true'] { background: var(--inverse); color: var(--on-inverse); font-weight: 600; }
-  .mock-themes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  :is(.mock-picker, .mock-themes) button::after { content: ''; position: absolute; inset: -5px 0; }
+  :is(.mock-picker, .mock-themes) button:hover { background: var(--home-line); }
+  :is(.mock-picker, .mock-themes) button[aria-pressed='true'] { background: var(--inverse); color: var(--on-inverse); font-weight: 600; }
+  :is(.mock-picker, .mock-themes) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .mock-dialog {
     width: min(96vw, 1120px, max(670px, 130dvh)); max-width: none; max-height: 94dvh;
     margin: auto; padding: 0 clamp(12px, 2vw, 24px) 20px; border-radius: 20px; border: none;
@@ -496,16 +588,26 @@ const svg = (name: keyof typeof icon) => `<svg viewBox="0 0 24 24" fill="none" s
   .mock-expanded .mock-themes { margin-bottom: 14px; }
 
   @media (max-width: 700px) {
-    .mock-figure { min-height: calc(63vw + 64px); }
+    .mock-figure { min-height: calc(70vw + 47px); }
     .mock-picker { left: 50%; bottom: 4%; }
-    .mock-themes button { padding-inline: 10px; }
+    .deck-film { left: 50%; top: calc(50% - 23px); }
+    :is(.mock-picker, .mock-themes) button { padding-inline: 10px; }
   }
-  @media (max-width: 450px) {
-    .mock-picker:is(:lang(en), :lang(ja)) button { padding-inline: 7px; font-size: 12px; }
+  @container (max-width: 460px) {
+    .mock-picker:is(:lang(en), :lang(ja)) .mock-themes { display: grid; grid-template-columns: repeat(2, auto); }
+    .mock-picker:is(:lang(en), :lang(ja)) button { font-size: 12px; padding-inline: 8px; }
   }
-  @media (max-width: 365px) {
-    .mock-figure:lang(en), .mock-figure:lang(ja) { min-height: calc(63vw + 122px); }
-    .mock-themes:is(:lang(en), :lang(ja)) { display: grid; grid-template-columns: repeat(2, auto); }
+  /* Reserve the second control row even at the narrow end of the two-column layout. */
+  @media (min-width: 701px) and (max-width: 808px) {
+    .mock-figure:is(:lang(en), :lang(ja)) { min-height: calc(40vw + 106px); }
+    .deck-film:is(:lang(en), :lang(ja)) { top: calc(50% - 42px); }
+  }
+  @media (max-width: 460px) {
+    .mock-figure:is(:lang(en), :lang(ja)) { min-height: calc(70vw + 90px); }
+    .deck-film:is(:lang(en), :lang(ja)) { top: calc(50% - 45px); }
+  }
+  @media (max-width: 360px) {
+    .mock-picker button { padding-inline: 7px; font-size: 12px; }
   }
 
   /* 手机宽度：用 App 的 4:3 紧凑构图（参考宽度 760dp），藏馆隐藏右侧详情 */

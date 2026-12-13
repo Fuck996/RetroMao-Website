@@ -48,6 +48,7 @@ const zhHans = {
   mock: {
     demo: '游戏库演示', zoom: '放大游戏库演示', close: '关闭',
     prev: '上一款游戏', next: '下一款游戏', choose: '切换主题',
+    playDeck: '播放 DECK 动画', pauseDeck: '暂停 DECK 动画',
     nav: ['游戏库', '最近游戏', '收藏', '应用', '同步存档', '插件', '设置'],
     hints: [['A', '确认'], ['L1 R1', '切换机种'], ['L2 R2', '切换页面'], ['X', '操作'], ['Y', '收藏']],
     play: '开始游戏',
@@ -167,6 +168,7 @@ const zhHant: Dict = {
   mock: {
     demo: '遊戲庫示範', zoom: '放大遊戲庫示範', close: '關閉',
     prev: '上一款遊戲', next: '下一款遊戲', choose: '切換主題',
+    playDeck: '播放 DECK 動畫', pauseDeck: '暫停 DECK 動畫',
     nav: ['遊戲庫', '最近遊戲', '收藏', '應用程式', '存檔同步', '外掛程式', '設定'],
     hints: [['A', '確認'], ['L1 R1', '切換機種'], ['L2 R2', '切換頁面'], ['X', '操作'], ['Y', '收藏']],
     play: '開始遊戲',
@@ -284,6 +286,7 @@ const en: Dict = {
   mock: {
     demo: 'Library demo', zoom: 'Enlarge library demo', close: 'Close',
     prev: 'Previous game', next: 'Next game', choose: 'Choose theme',
+    playDeck: 'Play DECK animation', pauseDeck: 'Pause DECK animation',
     nav: ['Library', 'Recent', 'Favorites', 'Apps', 'Save sync', 'Plugins', 'Settings'],
     hints: [['A', 'Select'], ['L1 R1', 'System'], ['L2 R2', 'Page'], ['X', 'Actions'], ['Y', 'Favorite']],
     play: 'Play',
@@ -401,6 +404,7 @@ const ja: Dict = {
   mock: {
     demo: 'ライブラリのデモ', zoom: 'デモを拡大', close: '閉じる',
     prev: '前のゲーム', next: '次のゲーム', choose: 'テーマを選ぶ',
+    playDeck: 'DECK のアニメーションを再生', pauseDeck: 'DECK のアニメーションを一時停止',
     nav: ['ライブラリ', '最近', 'お気に入り', 'アプリ', 'セーブ同期', 'プラグイン', '設定'],
     hints: [['A', '決定'], ['L1 R1', '機種切替'], ['L2 R2', 'ページ切替'], ['X', '操作'], ['Y', 'お気に入り']],
     play: 'プレイ',
